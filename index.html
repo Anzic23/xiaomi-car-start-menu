@@ -1039,17 +1039,17 @@
                 {
                     id: 'Poweramp',
                     name: 'Poweramp',
-                    package: 'com.maxmpz.audioplaye',
-                    scheme: '',
+                    package: 'com.maxmpz.audioplayer',
+                    scheme: 'poweramp',
                     path: '',
-                    fallbackUrl: '',
+                    fallbackUrl: 'https://play.google.com/store/apps/details?id=com.maxmpz.audioplayer',
                     icon: 'https://play-lh.googleusercontent.com/heuNK1GfamfVDX4ct0jwLzTZSp2LkJoKrVpDW3iwJrdcfoAP1vwuxsjBidyjLXa-7APU=s96-rw',
                 },
                 {
                     id: 'Lampa',
                     name: 'Lampa',
                     package: 'top.rootu.lampa',
-                    scheme: '',
+                    scheme: 'lampa',
                     path: '',
                     fallbackUrl: 'https://play.google.com/store/apps/details?id=top.rootu.lampa',
                     icon: 'https://github.com/lampa-app/LAMPA/blob/main/app/src/main/res/drawable-xhdpi/lampa_icon.png?raw=true',
@@ -1201,13 +1201,33 @@
             const deepLink = `${scheme}://${fullPath}`;
             window.location.href = deepLink;
 
+            const buildFallbackParam = (url) =>
+                url ? `S.browser_fallback_url=${encodeURIComponent(url)};` : "";
+
             setTimeout(() => {
                 window.removeEventListener("blur", onBlur);
-                if (!didBlur) {
-                    // Deep link не сработал, пытаемся через intent
+                if (didBlur) return;
+
+                const packageMainIntent = packageName
+                    ? `intent://launch#Intent;package=${packageName};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`
+                    : null;
+
+                const openIntentFallback = () => {
                     const action = "android.intent.action.VIEW";
-                    const fallback = `S.browser_fallback_url=${encodeURIComponent(fallbackUrl)}`;
-                    window.location.href = `intent://${fullPath}#Intent;action=${action};scheme=${scheme};package=${packageName};${fallback};end`;
+                    const fallbackParam = buildFallbackParam(fallbackUrl);
+                    const packageParam = packageName ? `package=${packageName};` : "";
+                    window.location.href = `intent://${fullPath}#Intent;action=${action};scheme=${scheme};${packageParam}${fallbackParam}end`;
+                };
+
+                if (packageMainIntent) {
+                    window.location.href = packageMainIntent;
+                    setTimeout(() => {
+                        if (!didBlur) {
+                            openIntentFallback();
+                        }
+                    }, 600);
+                } else {
+                    openIntentFallback();
                 }
             }, timeout);
         };
